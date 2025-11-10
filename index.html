@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="fr" class="h-full">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Site Egypt — Bons plans</title>
+    <!-- Tailwind CDN (runtime) -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React 18 UMD + Babel (for quick no-build hosting) -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <meta name="description" content="Les meilleurs bons plans pour voyager en Égypte : vols, hôtels, croisières, activités, SIM, transports." />
+  </head>
+  <body class="h-full bg-gradient-to-b from-amber-50 via-rose-50 to-sky-50 text-zinc-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useMemo } = React;
+
+      const CITIES = ["Le Caire","Gizeh","Louxor","Assouan","Hurghada","Charm el-Cheikh","Alexandrie","Siwa"]; 
+      const CATEGORIES = [
+        { id: "hotel", label: "Hôtel" },
+        { id: "vol", label: "Vol" },
+        { id: "tour", label: "Tour/Activité" },
+        { id: "transport", label: "Transport" },
+        { id: "sim", label: "Carte SIM" },
+        { id: "croisiere", label: "Croisière" },
+        { id: "autre", label: "Autre" },
+      ];
+
+      const SAMPLE_DEALS = [
+        { id:"deal-1", title:"Vol A/R Paris ⇄ Le Caire (bagage cabine)", city:"Le Caire", category:"vol", priceEgp:18500, priceEur:320, rating:4.4, tags:["vol","paris","le caire","A/R"], thumbnail:"https://images.unsplash.com/photo-1536250853070-61c8f68c9b99?q=80&w=1200&auto=format&fit=crop", description:"Aller-retour avec bonne dispo hors vacances scolaires. Idéal pour un city-trip pyramides + musée.", validFrom:"2025-11-15", validTo:"2026-03-10", provider:"SkyScanner / Compagnie mixte", url:"#" },
+        { id:"deal-2", title:"Hôtel boutique à Zamalek (petit-déj inclus)", city:"Le Caire", category:"hotel", priceEgp:2100, priceEur:36, rating:4.6, tags:["hôtel","zamalek","petit-dej"], thumbnail:"https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=1200&auto=format&fit=crop", description:"Chambres calmes, rooftop cosy, parfait pour bosser ou chiller après les visites.", validFrom:"2025-11-10", validTo:"2026-04-30", provider:"Booking-like", url:"#" },
+        { id:"deal-3", title:"Croisière 3 nuits sur le Nil (pension complète)", city:"Louxor", category:"croisiere", priceEgp:9800, priceEur:170, rating:4.7, tags:["nil","croisière","temples"], thumbnail:"https://images.unsplash.com/photo-1544989164-31dc3c645987?q=80&w=1200&auto=format&fit=crop", description:"Itinéraire Louxor ⇄ Assouan, visites en option (Karnak, Edfou, Kom Ombo).", validFrom:"2025-10-01", validTo:"2026-05-31", provider:"Bateau local", url:"#" },
+        { id:"deal-4", title:"Journée plongée à Hurghada (équipement inclus)", city:"Hurghada", category:"tour", priceEgp:2500, priceEur:44, rating:4.5, tags:["plongée","mer rouge","bateau"], thumbnail:"https://images.unsplash.com/photo-1505761671935-60b3a7427bad?q=80&w=1200&auto=format&fit=crop", description:"Deux spots, déjeuner à bord. Option baptême disponible.", validFrom:"2025-09-01", validTo:"2026-06-15", provider:"Club local", url:"#" },
+        { id:"deal-5", title:"Transfert aéroport ⇄ centre (Le Caire)", city:"Le Caire", category:"transport", priceEgp:550, priceEur:10, rating:4.3, tags:["uber","taxi","navette"], thumbnail:"https://images.unsplash.com/photo-1543465077-db45d34b88a5?q=80&w=1200&auto=format&fit=crop", description:"Navette partagée fiable, ou option voiture privée pour arrivée tardive.", validFrom:"2025-11-01", validTo:"2026-12-31", provider:"Navette locale", url:"#" },
+        { id:"deal-6", title:"SIM 20 Go valable 30 jours (aéroport du Caire)", city:"Le Caire", category:"sim", priceEgp:400, priceEur:7, rating:4.2, tags:["sim","internet","data"], thumbnail:"https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?q=80&w=1200&auto=format&fit=crop", description:"Activation en 5 minutes au kiosque. Passeport requis.", validFrom:"2025-08-01", validTo:"2026-12-31", provider:"Opérateur local", url:"#" },
+        { id:"deal-7", title:"Excursion désert Blanc (1 nuit, camp bédouin)", city:"Siwa", category:"tour", priceEgp:6400, priceEur:110, rating:4.8, tags:["désert","4x4","nuit"], thumbnail:"https://images.unsplash.com/photo-1544989164-35a31a31f01e?q=80&w=1200&auto=format&fit=crop", description:"Transport 4x4, dîner traditionnel, dunes et formations calcaires spectaculaires.", validFrom:"2025-10-15", validTo:"2026-04-15", provider:"Agence locale", url:"#" },
+        { id:"deal-8", title:"Hôtel plage all‑inclusive (Charm el‑Cheikh)", city:"Charm el-Cheikh", category:"hotel", priceEgp:5200, priceEur:90, rating:4.1, tags:["plage","all inclusive","famille"], thumbnail:"https://images.unsplash.com/photo-1506929562872-bb421503ef21?q=80&w=1200&auto=format&fit=crop", description:"Accès direct plage, récif coralien à proximité, idéal snorkeling.", validFrom:"2025-09-01", validTo:"2026-06-30", provider:"Resort local", url:"#" },
+      ];
+
+      function Badge({ children }) {
+        return (<span className="inline-flex items-center rounded-full border px-2 py-0.5 text-xs font-medium">{children}</span>);
+      }
+      function Star({ filled }) {
+        return (
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" className={`h-4 w-4 ${filled ? "fill-current" : "stroke-current fill-transparent"}`}>
+            <path d="M12 .587l3.668 7.431 8.2 1.192-5.934 5.786 1.401 8.168L12 18.896l-7.335 3.868 1.401-8.168L.132 9.21l8.2-1.192L12 .587z" />
+          </svg>
+        );
+      }
+      function Rating({ value }) {
+        const full = Math.round(value);
+        return (
+          <div className="flex items-center gap-1" aria-label={`Note ${value.toFixed(1)} / 5`}>
+            {Array.from({ length: 5 }).map((_, i) => (<Star key={i} filled={i < full} />))}
+            <span className="ml-1 text-xs opacity-70">{value.toFixed(1)}</span>
+          </div>
+        );
+      }
+      function DealCard({ deal, onToggleFav, favs }) {
+        const isFav = favs.has(deal.id);
+        return (
+          <div className="rounded-2xl shadow p-3 md:p-4 bg-white/70 backdrop-blur border">
+            <div className="aspect-[16/9] w-full overflow-hidden rounded-xl mb-3">
+              <img src={deal.thumbnail} alt={deal.title} className="h-full w-full object-cover hover:scale-[1.02] transition-transform" loading="lazy" />
+            </div>
+            <div className="flex items-start justify-between gap-3">
+              <h3 className="text-base md:text-lg font-semibold leading-snug flex-1">{deal.title}</h3>
+              <button className={`rounded-full border px-3 py-1 text-sm ${isFav ? "bg-yellow-200/60" : "hover:bg-zinc-100"}`} onClick={() => onToggleFav(deal.id)} aria-label={isFav ? "Retirer des favoris" : "Ajouter aux favoris"}>{isFav ? "★" : "☆"}</button>
+            </div>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <Badge>{deal.city}</Badge>
+              <Badge>{CATEGORIES.find((c) => c.id === deal.category)?.label}</Badge>
+              <Badge>{deal.provider}</Badge>
+            </div>
+            <div className="mt-3 flex items-center justify-between">
+              <div>
+                <div className="text-xl md:text-2xl font-bold">{deal.priceEur.toLocaleString("fr-FR", { style: "currency", currency: "EUR" })}</div>
+                <div className="text-xs opacity-70">~ {deal.priceEgp.toLocaleString("ar-EG")} EGP</div>
+              </div>
+              <Rating value={deal.rating} />
+            </div>
+            <p className="mt-3 text-sm opacity-90 leading-relaxed">{deal.description}</p>
+            <div className="mt-3 flex items-center justify-between text-xs opacity-70">
+              <span>Valide: {deal.validFrom} → {deal.validTo}</span>
+              <a href={deal.url} className="underline hover:no-underline">Voir l'offre</a>
+            </div>
+          </div>
+        );
+      }
+      function usePaginate(list, pageSize) {
+        const [page, setPage] = useState(1);
+        const pageCount = Math.max(1, Math.ceil(list.length / pageSize));
+        const start = (page - 1) * pageSize;
+        const items = list.slice(start, start + pageSize);
+        const goto = (p) => setPage(Math.min(pageCount, Math.max(1, p)));
+        return { page, pageCount, items, goto };
+      }
+
+      function EgyptDealsApp() {
+        const [query, setQuery] = useState("");
+        const [city, setCity] = useState("Toutes");
+        const [category, setCategory] = useState("Toutes");
+        const [maxBudgetEur, setMaxBudgetEur] = useState(9999);
+        const [minRating, setMinRating] = useState(0);
+        const [sortBy, setSortBy] = useState("pertinence");
+        const [favs, setFavs] = useState(new Set());
+
+        const filtered = useMemo(() => {
+          const q = query.trim().toLowerCase();
+          return SAMPLE_DEALS.filter((d) => {
+            const matchQuery = !q || d.title.toLowerCase().includes(q) || d.description.toLowerCase().includes(q) || d.tags.some((t) => t.toLowerCase().includes(q));
+            const matchCity = city === "Toutes" || d.city === city;
+            const matchCat = category === "Toutes" || d.category === category;
+            const matchBudget = (d.priceEur ?? Infinity) <= maxBudgetEur;
+            const matchRating = (d.rating ?? 0) >= minRating;
+            return matchQuery && matchCity && matchCat && matchBudget && matchRating;
+          });
+        }, [query, city, category, maxBudgetEur, minRating]);
+
+        const sorted = useMemo(() => {
+          const list = [...filtered];
+          switch (sortBy) {
+            case "prix-asc": list.sort((a, b) => a.priceEur - b.priceEur); break;
+            case "prix-desc": list.sort((a, b) => b.priceEur - a.priceEur); break;
+            case "note-desc": list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0)); break;
+            case "date-desc": list.sort((a, b) => new Date(b.validFrom) - new Date(a.validFrom)); break;
+            default: list.sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || a.priceEur - b.priceEur);
+          }
+          return list;
+        }, [filtered, sortBy]);
+
+        const { page, pageCount, items, goto } = usePaginate(sorted, 8);
+        const toggleFav = (id) => setFavs((old) => { const n = new Set(old); n.has(id) ? n.delete(id) : n.add(id); return n; });
+
+        return (
+          <div className="min-h-screen text-zinc-900">
+            <header className="sticky top-0 z-30 backdrop-blur bg-white/60 border-b">
+              <div className="mx-auto max-w-7xl px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="h-9 w-9 rounded-2xl bg-gradient-to-br from-yellow-400 to-red-500" />
+                  <div>
+                    <div className="text-lg font-extrabold tracking-tight">Site Egypt</div>
+                    <div className="text-xs opacity-70 -mt-0.5">Bons plans & astuces voyage</div>
+                  </div>
+                </div>
+                <nav className="hidden md:flex items-center gap-6 text-sm opacity-90">
+                  <a href="#deals" className="hover:opacity-100">Offres</a>
+                  <a href="#guides" className="hover:opacity-100">Guides</a>
+                  <a href="#faq" className="hover:opacity-100">FAQ</a>
+                </nav>
+              </div>
+            </header>
+
+            <section className="mx-auto max-w-7xl px-4 pt-8 md:pt-12">
+              <div className="grid md:grid-cols-5 gap-4 md:gap-6">
+                <div className="md:col-span-3">
+                  <h1 className="text-3xl md:text-5xl font-extrabold leading-tight">Les meilleurs <span className="underline decoration-wavy decoration-amber-500">bons plans</span> pour voyager en Égypte</h1>
+                  <p className="mt-3 md:mt-4 text-base md:text-lg opacity-80">Vols, hôtels, croisières, excursions, cartes SIM… triés par nous, testés par la communauté.</p>
+                  <div className="mt-4 md:mt-6 flex flex-wrap items-center gap-2 md:gap-3">
+                    <input placeholder="Rechercher un bon plan (ex: nil, plongée, Zamalek)" className="flex-1 rounded-2xl border px-4 py-3 text-sm md:text-base bg-white/70" value={query} onChange={(e) => setQuery(e.target.value)} />
+                    <select className="rounded-2xl border px-3 py-3 text-sm bg-white/70" value={city} onChange={(e) => setCity(e.target.value)}>
+                      <option>Toutes</option>
+                      {CITIES.map((c) => (<option key={c}>{c}</option>))}
+                    </select>
+                    <select className="rounded-2xl border px-3 py-3 text-sm bg-white/70" value={category} onChange={(e) => setCategory(e.target.value)}>
+                      <option>Toutes</option>
+                      {CATEGORIES.map((c) => (<option key={c.id} value={c.id}>{c.label}</option>))}
+                    </select>
+                  </div>
+                  <div className="mt-3 md:mt-4 grid grid-cols-2 md:flex md:flex-row items-center gap-3">
+                    <label className="text-xs md:text-sm opacity-80">Budget max (EUR)
+                      <input type="range" min={20} max={1000} step={10} value={maxBudgetEur} onChange={(e) => setMaxBudgetEur(Number(e.target.value))} className="block w-full" />
+                      <span className="text-xs">≤ {maxBudgetEur}€</span>
+                    </label>
+                    <label className="text-xs md:text-sm opacity-80">Note minimale
+                      <input type="range" min={0} max={5} step={0.1} value={minRating} onChange={(e) => setMinRating(Number(e.target.value))} className="block w-full" />
+                      <span className="text-xs">≥ {minRating.toFixed(1)}</span>
+                    </label>
+                    <label className="text-xs md:text-sm opacity-80 md:ml-auto">Tri
+                      <select className="block rounded-xl border px-3 py-2 text-sm bg-white/70" value={sortBy} onChange={(e) => setSortBy(e.target.value)}>
+                        <option value="pertinence">Pertinence</option>
+                        <option value="prix-asc">Prix ↑</option>
+                        <option value="prix-desc">Prix ↓</option>
+                        <option value="note-desc">Note ↓</option>
+                        <option value="date-desc">Nouveautés</option>
+                      </select>
+                    </label>
+                  </div>
+                </div>
+                <aside className="md:col-span-2 md:mt-2">
+                  <div className="rounded-2xl border p-4 md:p-5 bg-white/70">
+                    <h2 className="font-semibold">Conseil rapide</h2>
+                    <p className="mt-1 text-sm opacity-80 leading-relaxed">Les prix en EGP peuvent fluctuer fortement. Compare toujours le prix en EUR et vérifie les frais (bagage, transferts, pourboires).</p>
+                    <ul className="mt-3 text-sm list-disc pl-4 space-y-1 opacity-90">
+                      <li>Négocie sur place, mais respecte les pros locaux.</li>
+                      <li>Prévois du cash (petites coupures) + carte sans frais.</li>
+                      <li>Pour Internet: carte SIM locale à l'aéroport, c'est le plus simple.</li>
+                    </ul>
+                  </div>
+                </aside>
+              </div>
+            </section>
+
+            <section id="deals" className="mx-auto max-w-7xl px-4 py-8 md:py-12">
+              <div className="grid sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 md:gap-6">
+                {items.map((d) => (<DealCard key={d.id} deal={d} onToggleFav={toggleFav} favs={favs} />))}
+              </div>
+              <div className="mt-6 flex items-center justify-center gap-2">
+                <button className="rounded-xl border px-3 py-2 text-sm hover:bg-zinc-100" onClick={() => goto(page - 1)} disabled={page <= 1}>Précédent</button>
+                <span className="text-sm opacity-80">Page {page} / {pageCount}</span>
+                <button className="rounded-xl border px-3 py-2 text-sm hover:bg-zinc-100" onClick={() => goto(page + 1)} disabled={page >= pageCount}>Suivant</button>
+              </div>
+            </section>
+
+            <section id="guides" className="mx-auto max-w-7xl px-4 pb-10">
+              <div className="rounded-2xl border p-5 md:p-6 bg-white/70">
+                <h2 className="text-xl md:text-2xl font-bold">Guides essentiels</h2>
+                <div className="mt-3 grid md:grid-cols-3 gap-4">
+                  <div className="rounded-xl border p-4"><h3 className="font-semibold">Le Caire en 48h</h3><p className="mt-1 text-sm opacity-80">Pyramides, musée, khan el‑Khalili, sunset rooftop.</p></div>
+                  <div className="rounded-xl border p-4"><h3 className="font-semibold">Budget type (7 jours)</h3><p className="mt-1 text-sm opacity-80">Transports, repas, tips, activités — version backpack & confort.</p></div>
+                  <div className="rounded-xl border p-4"><h3 className="font-semibold">Scams & tips</h3><p className="mt-1 text-sm opacity-80">Ce qu'on accepte, ce qu'on évite, comment négocier sereinement.</p></div>
+                </div>
+              </div>
+            </section>
+
+            <section id="faq" className="mx-auto max-w-7xl px-4 pb-14">
+              <div className="rounded-2xl border p-5 md:p-6 bg-white/70">
+                <h2 className="text-xl md:text-2xl font-bold">FAQ</h2>
+                <details className="mt-3 rounded-xl border p-4"><summary className="font-medium">Quand partir en Égypte ?</summary><p className="mt-2 text-sm opacity-80">Octobre → avril: températures plus douces. Été: très chaud, mer Rouge ok.</p></details>
+                <details className="mt-2 rounded-xl border p-4"><summary className="font-medium">L'EGP ou l'EUR ?</summary><p className="mt-2 text-sm opacity-80">Les prix fluctuent. Compare en EUR et vérifie le taux du jour. Privilégie carte sans frais + cash.</p></details>
+                <details className="mt-2 rounded-xl border p-4"><summary className="font-medium">Internet sur place ?</summary><p className="mt-2 text-sm opacity-80">Carte SIM locale à l'aéroport (procédure rapide). Prends une eSIM si ton tel est compatible.</p></details>
+              </div>
+            </section>
+
+            <footer className="border-t py-8 text-center text-sm opacity-70">© {new Date().getFullYear()} Site Egypt — Conçu avec ❤️ en France & Égypte</footer>
+          </div>
+        );
+      }
+
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<EgyptDealsApp />);
+    </script>
+  </body>
+</html>
